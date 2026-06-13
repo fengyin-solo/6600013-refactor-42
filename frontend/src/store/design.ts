@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { DesignParams, PatternType } from '../types'
 import { THEMES } from '../themes/palettes'
+import { exportSvgFile, exportPngFile } from '../utils/exporter'
 
 interface DesignStore extends DesignParams {
   svgContent: string
@@ -35,30 +36,11 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
   randomSeed: () => set({ seed: Math.floor(Math.random() * 99999) }),
   setSvgContent: (s) => set({ svgContent: s }),
   exportSvg: () => {
-    const { svgContent } = get()
-    const blob = new Blob([svgContent], { type: 'image/svg+xml' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url; a.download = `art-${get().seed}.svg`; a.click()
-    URL.revokeObjectURL(url)
+    const { svgContent, seed } = get()
+    exportSvgFile({ svgContent, seed })
   },
   exportPng: () => {
-    const { svgContent, width, height } = get()
-    const canvas = document.createElement('canvas')
-    canvas.width = width; canvas.height = height
-    const ctx = canvas.getContext('2d')!
-    const img = new Image()
-    const svgBlob = new Blob([svgContent], { type: 'image/svg+xml' })
-    const url = URL.createObjectURL(svgBlob)
-    img.onload = () => {
-      ctx.drawImage(img, 0, 0)
-      URL.revokeObjectURL(url)
-      canvas.toBlob(blob => {
-        const a = document.createElement('a')
-        a.href = URL.createObjectURL(blob!)
-        a.download = `art-${get().seed}.png`; a.click()
-      })
-    }
-    img.src = url
+    const { svgContent, width, height, seed } = get()
+    exportPngFile({ svgContent, width, height, seed })
   },
 }))
