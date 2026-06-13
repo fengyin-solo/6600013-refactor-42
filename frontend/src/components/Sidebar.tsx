@@ -1,14 +1,11 @@
 import { useDesignStore } from '../store/design'
 import { THEMES } from '../themes/palettes'
+import { PATTERN_META } from '../generators/patterns'
 import type { PatternType } from '../types'
 
-const PATTERNS: { value: PatternType; label: string }[] = [
-  { value: 'spiral',  label: '🌀 螺旋' },
-  { value: 'fractal', label: '🌳 分形树' },
-  { value: 'wave',    label: '🌊 波浪' },
-  { value: 'circles', label: '⭕ 圆环' },
-  { value: 'noise',   label: '🎲 噪声场' },
-]
+const PATTERNS: { value: PatternType; label: string }[] = (
+  Object.entries(PATTERN_META) as [PatternType, { label: string }][]
+).map(([value, { label }]) => ({ value, label }))
 
 export default function Sidebar() {
   const store = useDesignStore()

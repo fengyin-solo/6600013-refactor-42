@@ -1,4 +1,5 @@
-// Seeded PRNG (mulberry32)
+import type { PatternType } from '../types'
+
 export function createRng(seed: number) {
   let s = seed | 0
   return () => {
@@ -10,6 +11,20 @@ export function createRng(seed: number) {
 }
 
 export type Rng = ReturnType<typeof createRng>
+
+export type PatternGenerator = (
+  w: number, h: number, iterations: number, scale: number,
+  palette: string[], rng: Rng, strokeWidth: number, opacity: number
+) => string
+
+export const PATTERN_META: Record<PatternType, { label: string }> = {
+  spiral:  { label: '🌀 螺旋' },
+  fractal: { label: '🌳 分形树' },
+  wave:    { label: '🌊 波浪' },
+  circles: { label: '⭕ 圆环' },
+  noise:   { label: '🎲 噪声场' },
+  voronoi: { label: '🔷 沃罗诺伊' },
+}
 
 export function generateSpiral(
   w: number, h: number, iterations: number, scale: number,
@@ -111,6 +126,61 @@ export function generateNoise(
       const color = palette[(row + col) % palette.length]
       paths += `<line x1="${x}" y1="${y}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="${strokeWidth}" opacity="${opacity}"/>`
     }
+  }
+  return paths
+}
+
+export function generateVoronoi(
+  w: number, h: number, iterations: number, scale: number,
+  palette: string[], rng: Rng, strokeWidth: number, opacity: number
+): string {
+  const siteCount = Math.max(5, Math.floor(iterations / 8))
+  const sites: { x: number; y: number; color: string }[] = []
+  for (let i = 0; i < siteCount; i++) {
+    sites.push({
+      x: rng() * w,
+      y: rng() * h,
+      color: palette[i % palette.length],
+    })
+  }
+  const cellSize = Math.max(4, Math.floor(10 / scale))
+  let paths = ''
+  for (let y = 0; y < h; y += cellSize) {
+    for (let x = 0; x < w; x += cellSize) {
+      let best = 0
+      let bestDist = Infinity
+      for (let i = 0; i < sites.length; i++) {
+        const dx = x - sites[i].x
+        const dy = y - sites[i].y
+        const d = dx * dx + dy * dy
+        if (d < bestDist) { bestDist = d; best = i }
+      }
+      let rightBest = 0
+      let rightDist = Infinity
+      for (let i = 0; i < sites.length; i++) {
+        const dx = x + cellSize - sites[i].x
+        const dy = y - sites[i].y
+        const d = dx * dx + dy * dy
+        if (d < rightDist) { rightDist = d; rightBest = i }
+      }
+      let downBest = 0
+      let downDist = Infinity
+      for (let i = 0; i < sites.length; i++) {
+        const dx = x - sites[i].x
+        const dy = y + cellSize - sites[i].y
+        const d = dx * dx + dy * dy
+        if (d < downDist) { downDist = d; downBest = i }
+      }
+      if (best !== rightBest) {
+        paths += `<line x1="${x + cellSize}" y1="${y}" x2="${x + cellSize}" y2="${y + cellSize}" stroke="${sites[best].color}" stroke-width="${strokeWidth}" opacity="${opacity}"/>`
+      }
+      if (best !== downBest) {
+        paths += `<line x1="${x}" y1="${y + cellSize}" x2="${x + cellSize}" y2="${y + cellSize}" stroke="${sites[best].color}" stroke-width="${strokeWidth}" opacity="${opacity}"/>`
+      }
+    }
+  }
+  for (const s of sites) {
+    paths += `<circle cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="3" fill="${s.color}" opacity="${opacity}"/>`
   }
   return paths
 }
